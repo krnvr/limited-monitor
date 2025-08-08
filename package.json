@@ -1,0 +1,35 @@
+{
+  "name": "limited-monitor",
+  "version": "1.0.0",
+  "main": "electron/main.js",
+  "scripts": {
+    "start:backend": "python3 backend/app.py",
+    "start:frontend": "cd frontend && npm run dev",
+    "dev": "concurrently "npm:run-backend" "npm:run-frontend" "electron ."",
+    "run-backend": "python3 backend/app.py",
+    "run-frontend": "cd frontend && npm run dev",
+    "build:frontend": "cd frontend && npm run build",
+    "build:mac": "npm run build:frontend && electron-builder --mac --x64"
+  },
+  "devDependencies": {
+    "electron": "^26.0.0",
+    "electron-builder": "^24.0.0",
+    "concurrently": "^8.0.0"
+  },
+  "build": {
+    "appId": "com.yourorg.limitedmonitor",
+    "files": [
+      "frontend/dist/**",
+      "electron/**",
+      "backend/**",
+      "package.json"
+    ],
+    "mac": {
+      "target": ["dmg"],
+      "arch": ["x64"]
+    },
+    "dmg": {
+      "title": "Limited Monitor"
+    }
+  }
+}

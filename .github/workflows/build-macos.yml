@@ -1,0 +1,60 @@
+name: Build macOS (Intel) DMG
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build-macos:
+    runs-on: macos-12
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.10'
+
+      - name: Install Python deps
+        working-directory: backend
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller
+
+      - name: Bundle Python backend with PyInstaller
+        working-directory: backend
+        run: |
+          pyinstaller --onefile --name limited-monitor-backend app.py
+          mkdir -p ../electron/backend-dist
+          cp dist/limited-monitor-backend ../electron/backend-dist/
+
+      - name: Install frontend deps
+        working-directory: frontend
+        run: npm ci
+
+      - name: Build frontend
+        working-directory: frontend
+        run: npm run build
+
+      - name: Install root deps (electron-builder)
+        run: npm ci
+
+      - name: Build DMG (unsigned)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          npm run build:frontend
+          npx electron-builder --mac --x64 --publish never
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: limited-monitor-macos
+          path: dist/*.dmg
